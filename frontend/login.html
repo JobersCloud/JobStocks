@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Gestión de Stocks</title>
     <script src="js/theme-init.js?v=1.53.1"></script>
-    <link rel="stylesheet" href="css/styles.css?v=1.55.0">
+    <link rel="stylesheet" href="css/styles.css?v=1.55.1">
 </head>
 <body>
     <!-- Selector de idioma y tema fijo -->
@@ -307,6 +307,9 @@
         // ==================== CHANGELOG ====================
 
         const changelogData = [
+            { version: 'v1.55.1', date: '2026-11-18', title: 'Vuelven los datos en la vista de miniaturas', items: [
+                {type: 'fix', text: 'En la vista de stocks con fotos (la de miniaturas, sin rejilla) las tarjetas aparecian cortadas: se veia la foto pero se perdian el codigo, la descripcion, el formato, la calidad y las existencias de cada modelo. Venia de los arreglos del scroll de la pantalla de stocks, que acotaron el alto de la zona de tarjetas y hacian que cada fila se encogiese por debajo de lo que pide su contenido. Ahora cada tarjeta vuelve a medir lo que necesita y se ve la ficha completa'},
+            ]},
             { version: 'v1.55.0', date: '2026-11-10', title: 'Auditoria en pestanas', items: [
                 {type: 'fix', text: 'En Auditoria la rejilla de abajo (Logs de Auditoria) quedaba fuera de la pantalla y no habia forma de llegar a ella: no se podia desplazar ni la pagina ni la rejilla. Las dos rejillas estaban una debajo de la otra y no cabian'},
                 {type: 'improve', text: 'Sesiones Activas y Logs de Auditoria pasan a ser dos pestanas. Se ve una cada vez, ocupando toda la altura disponible, y se recuerda en cual estabas. Los botones de actualizar y cerrar sesiones van en la misma linea de las pestanas, para dejarle mas alto a la rejilla'},

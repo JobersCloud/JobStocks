@@ -293,6 +293,15 @@
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     gap: 16px;
     padding: 16px;
+    /* Cada fila, al alto de su contenido. Desde que la rejilla tiene el alto
+       acotado (flex:1 dentro de #table-container, v1.53.3), Chrome repartia ese
+       alto entre las filas y las tarjetas salian mas bajas que su contenido:
+       como .stock-image-card es overflow:hidden, se recortaba la ficha
+       (codigo, descripcion, formato/calidad/tono y badges) y solo se veia la
+       foto. Medido en 1536x730 con 12 tarjetas: 154px de tarjeta contra 314
+       que pide el contenido. */
+    align-content: start;
+    grid-auto-rows: max-content;
 }
 
 .stock-image-card {
