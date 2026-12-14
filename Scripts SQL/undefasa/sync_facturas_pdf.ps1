@@ -34,6 +34,9 @@ param(
     [string]$Staging    = 'C:\TEMP\sync_undefasa\facturas_pdf',
     [string]$Empresa    = '1',
     [int]$TamanoLote    = 200,
+    # Vuelve a subir tambien los que ya estan en el servidor (por ejemplo si se
+    # sospecha que algun PDF subido esta corrupto). Sin esto solo sube lo que falta.
+    [switch]$Forzar,
     [switch]$Silencioso
 )
 
@@ -120,7 +123,7 @@ try {
         $nombreTabla = $null
         if ($indexados.ContainsKey($k)) { $nombreTabla = $indexados[$k] }
 
-        if ($nombreTabla -and $presentes.Contains($nombreTabla)) { $saltados++; continue }
+        if (-not $Forzar -and $nombreTabla -and $presentes.Contains($nombreTabla)) { $saltados++; continue }
 
         if (-not (Test-Path -LiteralPath $f.ruta)) { $sinOrigen++; continue }
 
