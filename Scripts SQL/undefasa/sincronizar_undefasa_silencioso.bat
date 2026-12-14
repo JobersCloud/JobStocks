@@ -5,12 +5,12 @@ REM ============================================
 REM Script: sincronizar_undefasa_silencioso.bat
 REM Sincronizacion SIN MENSAJES (Tarea Programada)
 REM ORIGEN:  192.168.0.73 / euro
-REM DESTINO: 192.168.0.50 / Undefasa
+REM DESTINO: 192.168.60.50 / Undefasa
 REM BCP usa -w (compatible 2008 a 2025)
 REM ============================================
 
 SET SERVIDOR_ORIGEN=192.168.0.73
-SET SERVIDOR_DESTINO=192.168.0.50,1433
+SET SERVIDOR_DESTINO=192.168.60.50,1433
 SET BD_ORIGEN=euro
 SET BD_DESTINO=Undefasa
 SET USUARIO_ORIGEN=sa
@@ -22,6 +22,10 @@ SET "BCP170=C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn
 SET DATOS=C:\TEMP\sync_undefasa
 SET RUTA_IMAGENES=Z:\
 SET EMPRESA_ID=1
+REM Servidor web (SSH) al que se suben los PDFs de factura.
+REM OJO: es la IP de la DMZ. Si cambia la IP del servidor, tocarla AQUI tambien.
+SET SSH_DESTINO=undefasa@192.168.60.50
+SET RUTA_PDF_REMOTA=/home/undefasa/facturas-pdf
 
 if not exist "%DATOS%" mkdir "%DATOS%"
 
@@ -201,5 +205,5 @@ REM   el scp con ruta Windows "D:\..." fallaba siempre sin avisar: se
 REM   indexaba la factura pero el PDF no llegaba al servidor).
 REM ============================================
 :spdf
-powershell -ExecutionPolicy Bypass -File "%~dp0sync_facturas_pdf.ps1" -ServidorOrigen "%SERVIDOR_ORIGEN%" -BdOrigen "%BD_ORIGEN%" -UsuarioOrigen "%USUARIO_ORIGEN%" -ClaveOrigen "%CLAVE_ORIGEN%" -ServidorDestino "%SERVIDOR_DESTINO%" -UsuarioDestino "%USUARIO_DESTINO%" -ClaveDestino "!PW_DEST!" -Empresa "%EMPRESA_ID%" -Staging "%DATOS%\facturas_pdf" -Silencioso
+powershell -ExecutionPolicy Bypass -File "%~dp0sync_facturas_pdf.ps1" -ServidorOrigen "%SERVIDOR_ORIGEN%" -BdOrigen "%BD_ORIGEN%" -UsuarioOrigen "%USUARIO_ORIGEN%" -ClaveOrigen "%CLAVE_ORIGEN%" -ServidorDestino "%SERVIDOR_DESTINO%" -UsuarioDestino "%USUARIO_DESTINO%" -ClaveDestino "!PW_DEST!" -SshDestino "%SSH_DESTINO%" -RutaRemota "%RUTA_PDF_REMOTA%" -Empresa "%EMPRESA_ID%" -Staging "%DATOS%\facturas_pdf" -Silencioso
 goto :eof

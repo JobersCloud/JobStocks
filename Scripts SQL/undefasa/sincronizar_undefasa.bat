@@ -4,12 +4,12 @@ chcp 65001 > nul
 REM ============================================
 REM Script: sincronizar_undefasa.bat
 REM ORIGEN:  192.168.0.73 / euro
-REM DESTINO: 192.168.0.50 / Undefasa
+REM DESTINO: 192.168.60.50 / Undefasa
 REM BCP usa -w (compatible 2008 a 2025)
 REM ============================================
 
 SET SERVIDOR_ORIGEN=192.168.0.73
-SET SERVIDOR_DESTINO=192.168.0.50,1433
+SET SERVIDOR_DESTINO=192.168.60.50,1433
 SET BD_ORIGEN=euro
 SET BD_DESTINO=Undefasa
 SET USUARIO_ORIGEN=sa
@@ -21,6 +21,10 @@ SET "BCP170=C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn
 SET DATOS=C:\TEMP\sync_undefasa
 SET RUTA_IMAGENES=Z:\
 SET EMPRESA_ID=1
+REM Servidor web (SSH) al que se suben los PDFs de factura.
+REM OJO: es la IP de la DMZ. Si cambia la IP del servidor, tocarla AQUI tambien.
+SET SSH_DESTINO=undefasa@192.168.60.50
+SET RUTA_PDF_REMOTA=/home/undefasa/facturas-pdf
 
 cls
 echo.
@@ -69,6 +73,8 @@ call :st almartcajas
 call :st palarticulo
 call :st almcajas
 call :st almartcal
+call :st almseries
+call :st articulosporserie
 REM call :st almarttonopeso
 call :st venliped
 call :sv
@@ -194,7 +200,7 @@ REM :si - Sync imagenes desde Z:\ (solo nuevas, solo web='S')
 REM ============================================
 :si
 "!SQLCMD170!" -S %SERVIDOR_DESTINO% -U %USUARIO_DESTINO% -P"!PW_DEST!" -d %BD_DESTINO% -C -Q "IF OBJECT_ID('dbo.ps_articulo_imagen','U') IS NULL CREATE TABLE dbo.ps_articulo_imagen (id numeric(18,0) IDENTITY(1,1) NOT NULL, empresa varchar(5) NULL, articulo varchar(20) NULL, foto image NULL, predeterminada int NULL, width_thumbnail int NULL, height_thumbnail int NULL, thumbnail image NULL, nombre varchar(100) NULL, web_id numeric(18,0) NULL);" > nul 2>&1
-"!SQLCMD170!" -S %SERVIDOR_ORIGEN% -U %USUARIO_ORIGEN% -P %CLAVE_ORIGEN% -d %BD_ORIGEN% -h -1 -W -o "%DATOS%\articulos_web.txt" -Q "SET NOCOUNT ON; SELECT RTRIM(codigo) FROM dbo.articulos WITH (NOLOCK) WHERE web = 'S'"
+"!SQLCMD170!" -S %SERVIDOR_ORIGEN% -U %USUARIO_ORIGEN% -P %CLAVE_ORIGEN% -d %BD_ORIGEN% -h -1 -W -o "%DATOS%\articulos_web.txt" -Q "SET NOCOUNT ON; SELECT RTRIM(codigo) FROM dbo.articulos WITH (NOLOCK) "
 "!SQLCMD170!" -S %SERVIDOR_DESTINO% -U %USUARIO_DESTINO% -P"!PW_DEST!" -d %BD_DESTINO% -h -1 -W -C -o "%DATOS%\imagenes_existentes.txt" -Q "SET NOCOUNT ON; SELECT RTRIM(nombre) FROM dbo.ps_articulo_imagen"
 echo     Buscando imagenes nuevas...
 powershell -ExecutionPolicy Bypass -Command ^
@@ -209,7 +215,11 @@ powershell -ExecutionPolicy Bypass -Command ^
  "$conn = New-Object System.Data.SqlClient.SqlConnection($connStr); " ^
  "$conn.Open(); " ^
  "Add-Type -AssemblyName System.Drawing; " ^
- "$files = Get-ChildItem -Path '%RUTA_IMAGENES%*@1.jpg' | Where-Object { -not $_.PSIsContainer }; " ^
+ "$files = Get-ChildItem -Path '%RUTA_IMAGENES%*.jpg' | " ^
+ "Where-Object { -not $_.PSIsContainer } | " ^
+ "Sort-Object Name | " ^
+ "Group-Object { $_.BaseName.Split('@')[0] } | " ^
+ "ForEach-Object { $_.Group[0] }; " ^
  "$nuevas = 0; $saltadas = 0; $maxWidth = 800; " ^
  "foreach ($f in $files) { " ^
  "  $codigo = $f.BaseName.Split('@')[0]; " ^
@@ -251,11 +261,15 @@ goto :eof
 
 REM ============================================
 REM :spdf - Sync PDFs de facturas desde gestion_documental
-REM   La logica vive en sync_facturas_pdf.ps1 (antes iba embebida aqui y
-REM   el scp con ruta Windows "D:\..." fallaba siempre sin avisar: se
-REM   indexaba la factura pero el PDF no llegaba al servidor).
+REM   Lee gestion_documental del ORIGEN (tabla='venfac_documentacion'),
+REM   clave empresa-anyo-factura-13, copia el PDF al servidor web y lo
+REM   indexa en factura_pdf.
+REM   La logica vive en sync_facturas_pdf.ps1. Antes iba embebida aqui y
+REM   no miraba si el scp habia funcionado: con la IP vieja (192.168.0.50)
+REM   no se copio nada desde agosto de 2026 y las facturas se indexaban
+REM   igual, asi que la web ofrecia PDFs que no estaban en el servidor.
 REM ============================================
 :spdf
 <nul set /p="     PDFs facturas... "
-powershell -ExecutionPolicy Bypass -File "%~dp0sync_facturas_pdf.ps1" -ServidorOrigen "%SERVIDOR_ORIGEN%" -BdOrigen "%BD_ORIGEN%" -UsuarioOrigen "%USUARIO_ORIGEN%" -ClaveOrigen "%CLAVE_ORIGEN%" -ServidorDestino "%SERVIDOR_DESTINO%" -UsuarioDestino "%USUARIO_DESTINO%" -ClaveDestino "!PW_DEST!" -Empresa "%EMPRESA_ID%" -Staging "%DATOS%\facturas_pdf"
+powershell -ExecutionPolicy Bypass -File "%~dp0sync_facturas_pdf.ps1" -ServidorOrigen "%SERVIDOR_ORIGEN%" -BdOrigen "%BD_ORIGEN%" -UsuarioOrigen "%USUARIO_ORIGEN%" -ClaveOrigen "%CLAVE_ORIGEN%" -ServidorDestino "%SERVIDOR_DESTINO%" -UsuarioDestino "%USUARIO_DESTINO%" -ClaveDestino "!PW_DEST!" -SshDestino "%SSH_DESTINO%" -RutaRemota "%RUTA_PDF_REMOTA%" -Empresa "%EMPRESA_ID%" -Staging "%DATOS%\facturas_pdf"
 goto :eof

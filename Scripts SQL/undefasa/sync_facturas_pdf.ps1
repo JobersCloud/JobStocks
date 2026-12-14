@@ -2,18 +2,21 @@
 # sync_facturas_pdf.ps1
 # Sincroniza los PDFs de facturas (gestion_documental -> servidor web)
 #
-# Sustituye al bloque :spdf que iba embebido en los .bat. Aquel hacia
-#   scp <ruta-windows> host:/destino
-# y una ruta tipo "D:\docs\x.pdf" la interpreta scp como host remoto "D",
-# asi que la copia fallaba SIEMPRE. Como no se miraba el codigo de salida,
-# el registro se insertaba igual en factura_pdf y la web ofrecia un PDF
-# que no estaba en el servidor (404 al abrirlo).
+# Sustituye al bloque :spdf que iba embebido en los .bat, que subia con
+#   scp <fichero> undefasa@192.168.0.50:/home/undefasa/facturas-pdf/
+# con la IP escrita a mano. El servidor se movio a la DMZ (192.168.60.50) en
+# agosto de 2026 y esa linea se quedo apuntando a la IP vieja: desde entonces
+# no se copio ni un PDF. Y como no se miraba el codigo de salida del scp (un
+# comando nativo que falla NO lanza excepcion, el try/catch no lo veia), la
+# factura se indexaba igual en factura_pdf: la web ofrecia el boton del PDF
+# y al abrirlo daba 404 con el visor en blanco.
 #
 # Ahora:
-#   - se copia al staging local y se sube por lotes desde ahi (sin letra de
-#     unidad en la ruta, que es lo que rompia scp)
-#   - se comprueba que el fichero esta realmente en el servidor ANTES de
-#     tocar la tabla
+#   - la direccion del servidor llega por parametro, desde la variable del .bat
+#   - se comprueba el acceso SSH antes de empezar; si no hay, no se toca la tabla
+#   - se copia al staging local y se sube por lotes desde ahi, para no pasarle
+#     a scp rutas con letra de unidad
+#   - se reconfirma que el fichero esta en el servidor ANTES de indexar
 #   - se reintentan los que estan indexados pero no tienen fichero
 # ============================================
 [CmdletBinding()]
@@ -26,7 +29,7 @@ param(
     [Parameter(Mandatory=$true)][string]$UsuarioDestino,
     [Parameter(Mandatory=$true)][string]$ClaveDestino,
     [string]$BdDestino  = 'ApiRestStocks',
-    [string]$SshDestino = 'undefasa@192.168.0.50',
+    [string]$SshDestino = 'undefasa@192.168.60.50',
     [string]$RutaRemota = '/home/undefasa/facturas-pdf',
     [string]$Staging    = 'C:\TEMP\sync_undefasa\facturas_pdf',
     [string]$Empresa    = '1',
