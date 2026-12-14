@@ -196,58 +196,10 @@ goto :eof
 
 REM ============================================
 REM :spdf - Sync PDFs de facturas desde gestion_documental
-REM   Clave formato: empresa-anyo-factura-13
-REM   Coge solo el primer documento por factura
-REM   Solo copia nuevos (si ya existe en destino, salta)
+REM   La logica vive en sync_facturas_pdf.ps1 (antes iba embebida aqui y
+REM   el scp con ruta Windows "D:\..." fallaba siempre sin avisar: se
+REM   indexaba la factura pero el PDF no llegaba al servidor).
 REM ============================================
 :spdf
-if not exist "%DATOS%\facturas_pdf" mkdir "%DATOS%\facturas_pdf"
-powershell -ExecutionPolicy Bypass -Command ^
- "$connOrigen = 'Server=%SERVIDOR_ORIGEN%;Database=%BD_ORIGEN%;User Id=%USUARIO_ORIGEN%;Password=%CLAVE_ORIGEN%;TrustServerCertificate=True;Connection Timeout=30'; " ^
- "$connDestino = 'Server=%SERVIDOR_DESTINO%;Database=ApiRestStocks;User Id=%USUARIO_DESTINO%;Password=!PW_DEST!;TrustServerCertificate=True;Connection Timeout=30'; " ^
- "$co = New-Object System.Data.SqlClient.SqlConnection($connOrigen); " ^
- "$co.Open(); " ^
- "$cmd = $co.CreateCommand(); " ^
- "$cmd.CommandText = 'SELECT RTRIM(g.clave) AS clave, RTRIM(g.documento) AS documento FROM venfac f INNER JOIN gestion_documental g ON RTRIM(g.tabla) = ''venfac_documentacion'' AND RTRIM(g.clave) = LTRIM(RTRIM(f.empresa)) + ''-'' + LTRIM(RTRIM(CAST(CONVERT(INT,f.anyo) AS VARCHAR))) + ''-'' + RTRIM(LTRIM(CAST(CONVERT(NUMERIC,f.factura) AS VARCHAR))) + ''-13'' WHERE f.empresa = ''1'' AND f.anyo = YEAR(GETDATE())'; " ^
- "$reader = $cmd.ExecuteReader(); " ^
- "$facturas = @{}; " ^
- "while ($reader.Read()) { " ^
- "  $clave = $reader['clave'].ToString().Trim(); " ^
- "  $doc = $reader['documento'].ToString().Trim(); " ^
- "  $partes = $clave.Split('-'); " ^
- "  if ($partes.Count -ge 4) { " ^
- "    $key = $partes[0] + '-' + $partes[1] + '-' + $partes[2]; " ^
- "    if (-not $facturas.ContainsKey($key)) { " ^
- "      $facturas[$key] = @{ empresa=$partes[0]; anyo=$partes[1]; factura=$partes[2]; ruta=$doc }; " ^
- "    } " ^
- "  } " ^
- "} " ^
- "$reader.Close(); $co.Close(); " ^
- "if ($facturas.Count -eq 0) { exit }; " ^
- "$cd = New-Object System.Data.SqlClient.SqlConnection($connDestino); " ^
- "$cd.Open(); " ^
- "$existentes = New-Object System.Collections.Generic.HashSet[string]; " ^
- "$cmdEx = $cd.CreateCommand(); " ^
- "$cmdEx.CommandText = 'IF OBJECT_ID(''factura_pdf'') IS NOT NULL SELECT RTRIM(empresa) + ''-'' + CAST(anyo AS VARCHAR) + ''-'' + CAST(factura AS VARCHAR) FROM factura_pdf'; " ^
- "$rdEx = $cmdEx.ExecuteReader(); " ^
- "while ($rdEx.Read()) { [void]$existentes.Add($rdEx[0].ToString()) }; " ^
- "$rdEx.Close(); " ^
- "foreach ($k in $facturas.Keys) { " ^
- "  if ($existentes.Contains($k)) { continue }; " ^
- "  $f = $facturas[$k]; " ^
- "  $rutaPdf = $f.ruta; " ^
- "  if (-not (Test-Path $rutaPdf)) { continue }; " ^
- "  $nombreArchivo = [System.IO.Path]::GetFileName($rutaPdf); " ^
- "  try { " ^
- "    scp -q $rutaPdf undefasa@192.168.0.50:/home/undefasa/facturas-pdf/$nombreArchivo 2^>^&1 ^| Out-Null; " ^
- "    $ins = $cd.CreateCommand(); " ^
- "    $ins.CommandText = 'INSERT INTO factura_pdf (empresa, anyo, factura, filename) VALUES (@e, @a, @f, @n)'; " ^
- "    [void]$ins.Parameters.AddWithValue('@e', $f.empresa); " ^
- "    [void]$ins.Parameters.AddWithValue('@a', [int]$f.anyo); " ^
- "    [void]$ins.Parameters.AddWithValue('@f', [int]$f.factura); " ^
- "    [void]$ins.Parameters.AddWithValue('@n', $nombreArchivo); " ^
- "    $ins.ExecuteNonQuery() ^| Out-Null; " ^
- "  } catch { } " ^
- "} " ^
- "$cd.Close();"
+powershell -ExecutionPolicy Bypass -File "%~dp0sync_facturas_pdf.ps1" -ServidorOrigen "%SERVIDOR_ORIGEN%" -BdOrigen "%BD_ORIGEN%" -UsuarioOrigen "%USUARIO_ORIGEN%" -ClaveOrigen "%CLAVE_ORIGEN%" -ServidorDestino "%SERVIDOR_DESTINO%" -UsuarioDestino "%USUARIO_DESTINO%" -ClaveDestino "!PW_DEST!" -Empresa "%EMPRESA_ID%" -Staging "%DATOS%\facturas_pdf" -Silencioso
 goto :eof

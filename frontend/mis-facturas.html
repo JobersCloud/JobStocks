@@ -811,6 +811,16 @@
         }
 
         // ==================== PDF DOWNLOAD ====================
+        // Cierra el visor liberando el blob del PDF
+        function closePdfViewer() {
+            const m = document.getElementById('pdf-viewer-modal');
+            if (!m) return;
+            const blob = m.dataset.blob;
+            if (blob) URL.revokeObjectURL(blob);
+            m.remove();
+        }
+        window.closePdfViewer = closePdfViewer;
+
         async function downloadInvoicePdfs(empresa, anyo, factura) {
             try {
                 const resp = await fetch(`${API_URL}/api/facturas/${empresa.trim()}/${anyo}/${factura}/pdfs`, { credentials: 'include' });
@@ -821,17 +831,26 @@
                     return;
                 }
                 const pdfUrl = `${API_URL}/api/facturas-pdf/download/${pdfs[0].id}`;
-                const oldModal = document.getElementById('pdf-viewer-modal');
-                if (oldModal) oldModal.remove();
+                // Pedimos el PDF antes de abrir el visor: si el archivo no esta
+                // en el servidor el iframe se quedaba en blanco sin explicar nada
+                const fileResp = await fetch(pdfUrl, { credentials: 'include' });
+                if (!fileResp.ok) {
+                    let msg = 'El PDF no esta disponible en el servidor';
+                    try { const err = await fileResp.json(); if (err.error) msg = err.error; } catch (_) {}
+                    UIFeedback.toast(msg, 'error');
+                    return;
+                }
+                const blobUrl = URL.createObjectURL(await fileResp.blob());
+                closePdfViewer();
                 document.body.insertAdjacentHTML('beforeend', `
-                    <div id="pdf-viewer-modal" style="display:flex;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:10000;align-items:center;justify-content:center" onclick="if(event.target===this)this.remove()">
+                    <div id="pdf-viewer-modal" style="display:flex;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:10000;align-items:center;justify-content:center" onclick="if(event.target===this)closePdfViewer()" data-blob="${blobUrl}">
                         <div style="background:var(--bg-primary,#fff);border-radius:12px;max-width:900px;width:95%;height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
                             <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:white;border-radius:12px 12px 0 0">
                                 <h2 style="margin:0;font-size:16px">Factura ${anyo}/${factura}</h2>
-                                <button onclick="document.getElementById('pdf-viewer-modal').remove()" style="background:none;border:none;color:white;font-size:24px;cursor:pointer">&times;</button>
+                                <button onclick="closePdfViewer()" style="background:none;border:none;color:white;font-size:24px;cursor:pointer">&times;</button>
                             </div>
                             <div style="flex:1;overflow:hidden">
-                                <iframe src="${pdfUrl}" style="width:100%;height:100%;border:none"></iframe>
+                                <iframe src="${blobUrl}" style="width:100%;height:100%;border:none"></iframe>
                             </div>
                         </div>
                     </div>`);

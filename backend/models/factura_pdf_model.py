@@ -114,6 +114,10 @@ class FacturaPdfModel:
         """
         Obtiene la ruta completa de un PDF por su id.
         Valida que el archivo existe y no hay path traversal.
+
+        Retorna (ruta, error): si no hay ruta, 'error' dice por que, para
+        poder distinguir "esta factura no tiene PDF" de "el PDF esta
+        indexado pero el archivo no llego al servidor".
         """
         conn = Database.get_connection(connection_id)
         try:
@@ -123,12 +127,12 @@ class FacturaPdfModel:
             """, (pdf_id,))
             row = cursor.fetchone()
             if not row:
-                return None
+                return None, 'no_indexado'
 
             filename = row[0]
             pdf_dir = FacturaPdfModel._get_pdf_dir(empresa_id)
             if not pdf_dir:
-                return None
+                return None, 'sin_directorio'
 
             safe_name = os.path.basename(filename)
             full_path = os.path.join(pdf_dir, safe_name)
@@ -136,11 +140,11 @@ class FacturaPdfModel:
             real_path = os.path.realpath(full_path)
             real_dir = os.path.realpath(pdf_dir)
             if not real_path.startswith(real_dir):
-                return None
+                return None, 'ruta_no_valida'
 
             if not os.path.isfile(full_path):
-                return None
+                return None, 'sin_archivo'
 
-            return full_path
+            return full_path, None
         finally:
             conn.close()

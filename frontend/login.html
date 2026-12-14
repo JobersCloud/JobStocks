@@ -307,6 +307,10 @@
         // ==================== CHANGELOG ====================
 
         const changelogData = [
+            { version: 'v1.55.2', date: '2026-12-14', title: 'Facturas sin PDF a la vista', items: [
+                {type: 'fix', text: 'Facturas que ensenaban el boton del PDF y al pulsarlo abrian una ventana en blanco. El PDF figuraba como vinculado pero el archivo no estaba en el servidor: la copia desde el ERP fallaba sin avisar y la factura se daba por buena igualmente. Ahora la copia se comprueba antes de dar la factura por vinculada y vuelve a intentarse con las que se quedaron sin archivo'},
+                {type: 'improve', text: 'Si aun asi falta el archivo, el visor ya no se queda en blanco: avisa de que el PDF esta registrado pero no esta en el servidor'},
+            ]},
             { version: 'v1.55.1', date: '2026-11-18', title: 'Vuelven los datos en la vista de miniaturas', items: [
                 {type: 'fix', text: 'En la vista de stocks con fotos (la de miniaturas, sin rejilla) las tarjetas aparecian cortadas: se veia la foto pero se perdian el codigo, la descripcion, el formato, la calidad y las existencias de cada modelo. Venia de los arreglos del scroll de la pantalla de stocks, que acotaron el alto de la zona de tarjetas y hacian que cada fila se encogiese por debajo de lo que pide su contenido. Ahora cada tarjeta vuelve a medir lo que necesita y se ve la ficha completa'},
             ]},

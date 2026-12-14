@@ -45,9 +45,18 @@ def download_pdf(pdf_id):
     """
     try:
         empresa_id = _get_empresa_id()
-        path = FacturaPdfModel.get_pdf_path(pdf_id, empresa_id, _get_connection())
+        path, error = FacturaPdfModel.get_pdf_path(pdf_id, empresa_id, _get_connection())
         if not path:
-            return jsonify({'error': 'PDF no encontrado'}), 404
+            mensajes = {
+                'no_indexado': 'PDF no encontrado',
+                'sin_directorio': 'No hay directorio de PDFs configurado',
+                'ruta_no_valida': 'PDF no encontrado',
+                'sin_archivo': 'El PDF esta registrado pero el archivo no esta en el servidor'
+            }
+            return jsonify({
+                'error': mensajes.get(error, 'PDF no encontrado'),
+                'motivo': error
+            }), 404
         return send_file(path, mimetype='application/pdf')
     except Exception as e:
         return jsonify({'error': str(e)}), 500
