@@ -171,6 +171,7 @@ def add_to_carrito():
             'tono': data.get('tono', ''),
             'calibre': data.get('calibre', ''),
             'pallet': data.get('pallet', ''),
+            'tipo_pallet': data.get('tipo_pallet', ''),
             'caja': data.get('caja', ''),
             'existencias': data.get('existencias', 0),
             'unidad': data.get('unidad', ''),

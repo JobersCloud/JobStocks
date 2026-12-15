@@ -55,8 +55,8 @@ class PropuestaModel:
                     INSERT INTO propuestas_lineas (
                         propuesta_id, codigo, descripcion, formato, calidad,
                         color, tono, calibre, pallet, caja, unidad,
-                        existencias, cantidad_solicitada
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        existencias, cantidad_solicitada, tipo_pallet
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     propuesta_id,
                     item.get('codigo', ''),
@@ -70,7 +70,8 @@ class PropuestaModel:
                     item.get('caja', ''),
                     item.get('unidad', ''),
                     item.get('existencias', 0),
-                    item.get('cantidad_solicitada', 0)
+                    item.get('cantidad_solicitada', 0),
+                    item.get('tipo_pallet', '')
                 ))
 
             conn.commit()
@@ -125,11 +126,11 @@ class PropuestaModel:
                 INSERT INTO propuestas_lineas (
                     propuesta_id, codigo, descripcion, formato, calidad,
                     color, tono, calibre, pallet, caja, unidad,
-                    existencias, cantidad_solicitada
+                    existencias, cantidad_solicitada, tipo_pallet
                 )
                 SELECT ?, codigo, descripcion, formato, calidad,
                        color, tono, calibre, pallet, caja, unidad,
-                       existencias, cantidad_solicitada
+                       existencias, cantidad_solicitada, tipo_pallet
                 FROM propuestas_lineas
                 WHERE propuesta_id = ?
             """, (new_id, propuesta_id))
@@ -190,7 +191,8 @@ class PropuestaModel:
         # Obtener lineas
         cursor.execute("""
             SELECT id, codigo, descripcion, formato, calidad, color, tono,
-                   calibre, pallet, caja, unidad, existencias, cantidad_solicitada
+                   calibre, pallet, caja, unidad, existencias, cantidad_solicitada,
+                   tipo_pallet
             FROM propuestas_lineas
             WHERE propuesta_id = ?
         """, (propuesta_id,))
@@ -209,7 +211,8 @@ class PropuestaModel:
                 'caja': row[9],
                 'unidad': row[10],
                 'existencias': float(row[11]) if row[11] else 0,
-                'cantidad_solicitada': float(row[12]) if row[12] else 0
+                'cantidad_solicitada': float(row[12]) if row[12] else 0,
+                'tipo_pallet': row[13]
             })
 
         conn.close()
@@ -409,7 +412,8 @@ class PropuestaModel:
                 cursor2 = conn.cursor()
                 cursor2.execute("""
                     SELECT id, codigo, descripcion, formato, calidad, color, tono,
-                           calibre, pallet, caja, unidad, existencias, cantidad_solicitada
+                           calibre, pallet, caja, unidad, existencias, cantidad_solicitada,
+                           tipo_pallet
                     FROM propuestas_lineas
                     WHERE propuesta_id = ?
                 """, (row[0],))
@@ -428,7 +432,8 @@ class PropuestaModel:
                         'caja': linea[9],
                         'unidad': linea[10],
                         'existencias': float(linea[11]) if linea[11] else 0,
-                        'cantidad_solicitada': float(linea[12]) if linea[12] else 0
+                        'cantidad_solicitada': float(linea[12]) if linea[12] else 0,
+                        'tipo_pallet': linea[13]
                     })
 
             propuestas.append(propuesta)
@@ -454,7 +459,7 @@ class PropuestaModel:
             SELECT l.id, l.propuesta_id, l.codigo, l.descripcion, l.formato,
                    l.calidad, l.color, l.tono, l.calibre, l.pallet, l.caja,
                    l.unidad, l.existencias, l.cantidad_solicitada,
-                   p.fecha, p.estado, u.username, u.full_name
+                   p.fecha, p.estado, u.username, u.full_name, l.tipo_pallet
             FROM propuestas_lineas l
             INNER JOIN propuestas p ON l.propuesta_id = p.id
             INNER JOIN users u ON p.user_id = u.id
@@ -489,7 +494,8 @@ class PropuestaModel:
                 'propuesta_fecha': row[14].isoformat() if row[14] else None,
                 'propuesta_estado': row[15],
                 'username': row[16],
-                'full_name': row[17]
+                'full_name': row[17],
+                'tipo_pallet': row[18]
             })
 
         conn.close()

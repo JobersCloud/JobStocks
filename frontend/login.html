@@ -307,6 +307,9 @@
         // ==================== CHANGELOG ====================
 
         const changelogData = [
+            { version: 'v1.56.0', date: '2026-12-15', title: 'El tipo de pallet llega a la propuesta', items: [
+                {type: 'new', text: 'Las lineas de propuesta guardan ahora el codigo del tipo de pallet, ademas del texto que ya se veia. Ese texto (el resumido del pallet) se repite entre tipos distintos, asi que al recibir el pedido no siempre se sabia con cual se habia confeccionado; el codigo si lo identifica. Sale tambien en la API de propuestas, para quien la consume desde el ERP'},
+            ]},
             { version: 'v1.55.2', date: '2026-12-14', title: 'Facturas sin PDF a la vista', items: [
                 {type: 'fix', text: 'Facturas que ensenaban el boton del PDF y al pulsarlo abrian una ventana en blanco. El PDF figuraba como vinculado pero el archivo no estaba en el servidor: la copia desde el ERP fallaba sin avisar y la factura se daba por buena igualmente. Ahora la copia se comprueba antes de dar la factura por vinculada y vuelve a intentarse con las que se quedaron sin archivo'},
                 {type: 'improve', text: 'Si aun asi falta el archivo, el visor ya no se queda en blanco: avisa de que el PDF esta registrado pero no esta en el servidor'},

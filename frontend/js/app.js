@@ -4193,6 +4193,7 @@ async function confirmarAgregarAlCarrito() {
                 tono: stock.tono,
                 calibre: stock.calibre,
                 pallet: stock.pallet,
+                tipo_pallet: stock.tipo_pallet || '',
                 caja: stock.caja,
                 existencias: stock.existencias,
                 unidad: stock.unidad,

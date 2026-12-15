@@ -1679,4 +1679,20 @@ MIGRATIONS = [
         ]
     },
 
+    # ============================================================
+    # v68 - tipo_pallet en las lineas de propuesta
+    # ============================================================
+    {
+        'version': 68,
+        'description': 'Columna tipo_pallet en propuestas_lineas',
+        'app_version': 'v1.56.0',
+        'sql': [
+            """IF NOT EXISTS (SELECT 1 FROM sys.columns
+                           WHERE object_id = OBJECT_ID('propuestas_lineas') AND name = 'tipo_pallet')
+            BEGIN
+                ALTER TABLE propuestas_lineas ADD tipo_pallet VARCHAR(10) NULL;
+            END""",
+        ]
+    },
+
 ]

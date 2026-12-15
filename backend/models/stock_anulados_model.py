@@ -10,7 +10,7 @@ VIEW_NAME = 'view_externos_stock_anulados'
 
 SELECT_COLS = """empresa, codigo, descripcion, calidad, color, tono, calibre,
                  formato, serie, unidad, pallet, caja, unidadescaja, cajaspallet,
-                 existencias, ean13, pesocaja, pesopallet, tipo_producto, piezascaja"""
+                 existencias, ean13, pesocaja, pesopallet, tipo_producto, piezascaja, tipo_pallet"""
 
 
 class StockAnuladosModel:
